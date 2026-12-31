@@ -1,9 +1,4 @@
-#pragma once
-
-#include <time.h>
-#include <WiFi.h>
-
-#include "secrets.hpp"
+#include "c_wifi_con.hpp"
 
 constexpr unsigned long WIFI_RETRY_INTERVAL_MS = 30000;
 

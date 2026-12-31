@@ -7,7 +7,7 @@
 
 #include "helper.hpp"
 #include "secrets.hpp"
-#include "wifi_con.hpp"
+#include "c_wifi_con.hpp"
 
 void daylight_mode_setup(Adafruit_NeoPixel* strip);
 

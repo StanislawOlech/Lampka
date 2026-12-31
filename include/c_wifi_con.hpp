@@ -1,5 +1,10 @@
 #pragma once
 
+#include <time.h>
+#include <WiFi.h>
+
+#include "secrets.hpp"
+
 void start_wifi();
 
 void maintain_wifi_connection();
