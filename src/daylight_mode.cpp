@@ -1,5 +1,4 @@
 #include "daylight_mode.hpp"
-#include <math.h>
 
 static struct {
     float dawn;
@@ -9,6 +8,13 @@ static struct {
     bool checked = false;
 } day;
 
+constexpr unsigned long TIME_CHECK_INTERVAL_MS = 5 * 60 * 1000;
+constexpr unsigned long DATA_RETRY_INTERVAL_MS = 30 * 1000;
+
+static unsigned long last_time_check = 0;
+static bool time_check_started = false;
+static unsigned long last_fetch_attempt = 0;
+static bool fetch_attempt_started = false;
 
 constexpr RGB DAWN_COLOR(35, 0, 90);
 constexpr RGB SUNRISE_COLOR(255, 80, 15);
@@ -18,12 +24,6 @@ constexpr RGB DAY_COLOR(0, 80, 255);
 
 constexpr RGB SUNSET_COLOR(255, 100, 0);
 constexpr RGB DUSK_COLOR(80, 0, 100);
-
-
-static void check_day_times() {
-    day = { 6.0f, 7.0f, 19.0f, 20.0f, true };  // Placeholder
-    delay(2000);
-}
 
 static uint8_t lerp_channel(uint8_t a, uint8_t b, uint16_t i, uint16_t steps) {
     const int32_t delta = static_cast<int32_t>(b) - a;
@@ -46,20 +46,129 @@ static void draw_gradient(Adafruit_NeoPixel* strip, uint16_t start, uint16_t end
     }
 }
 
+static bool parse_utc_hour(const char* timestamp, float* hour) {
+    if (timestamp == nullptr || hour == nullptr) {
+        return false;
+    }
+
+    const char* time_start = strchr(timestamp, 'T');
+    int hours;
+    int minutes;
+    int seconds;
+    if (time_start == nullptr ||
+        sscanf(time_start + 1, "%d:%d:%d", &hours, &minutes, &seconds) != 3 ||
+        hours < 0 || hours > 23 ||
+        minutes < 0 || minutes > 59 ||
+        seconds < 0 || seconds > 60) {
+        return false;
+    }
+
+    *hour = hours + minutes / 60.0f + seconds / 3600.0f;
+    return true;
+}
+
+static bool fetch_daylight_times(Adafruit_NeoPixel* strip) {
+    if (WiFi.status() != WL_CONNECTED) {
+        return false;
+    }
+
+    setStripColor(strip, rgb_conv(0, 0, 255));  // "Loading" indicator
+
+    WiFiClientSecure client;
+    client.useBuiltinCACertBundle();
+
+    HTTPClient http;
+    http.setTimeout(5000);
+    const String url = "https://api.sunrise-sunset.org/json?lat="
+        + String(LATITUDE, 5) + "&lng=" + String(LONGITUDE, 5)
+        + "&date=today&formatted=0";
+    if (!http.begin(client, url)) {
+        return false;
+    }
+
+    const int response_code = http.GET();
+    if (response_code != HTTP_CODE_OK) {
+        http.end();
+        return false;
+    }
+
+    const String response_body = http.getString();
+    DynamicJsonDocument document(1024);
+    const DeserializationError json_error = deserializeJson(document, response_body);
+    http.end();
+    if (json_error) {
+        return false;
+    }
+
+    JsonObjectConst results = document["results"].as<JsonObjectConst>();
+    float dawn;
+    float sunrise;
+    float sunset;
+    float dusk;
+    if (document["status"] != "OK" ||
+        !parse_utc_hour(results["civil_twilight_begin"], &dawn) ||
+        !parse_utc_hour(results["sunrise"], &sunrise) ||
+        !parse_utc_hour(results["sunset"], &sunset) ||
+        !parse_utc_hour(results["civil_twilight_end"], &dusk) ||
+        !(dawn < sunrise && sunrise < sunset && sunset < dusk)) {
+        return false;
+    }
+
+    day.dawn = dawn;
+    day.sunrise = sunrise;
+    day.sunset = sunset;
+    day.dusk = dusk;
+    day.checked = true;
+    return true;
+}
+
 void daylight_mode_setup(Adafruit_NeoPixel* strip) {
+    start_wifi();
     if (!day.checked) {
         setStripColor(strip, rgb_conv(0, 0, 255));  // "Loading" indicator
-        check_day_times();
+        configTzTime(TZ_INFO, "pool.ntp.org", "time.nist.gov");
     }
-    setStripColor(strip, rgb_conv(0, 0, 0));
+    fetch_attempt_started = true;
+    last_fetch_attempt = millis();
+    fetch_daylight_times(strip);
 }
 
 void daylight_mode_loop(Adafruit_NeoPixel* strip){
-    if(!day.checked) {
-        check_day_times();
+    maintain_wifi_connection();
+
+    if (!day.checked) {
+        if (WiFi.status() != WL_CONNECTED) {
+            setStripColor(strip, rgb_conv(0, 0, 255));
+            return;
+        }
+
+        if (!fetch_attempt_started ||
+            millis() - last_fetch_attempt >= DATA_RETRY_INTERVAL_MS) {
+            fetch_attempt_started = true;
+            last_fetch_attempt = millis();
+            fetch_daylight_times(strip);
+        }
+
+        if (!day.checked) {
+            setStripColor(strip, rgb_conv(0, 0, 255));
+            return;
+        }
     }
 
-    const float current_hour = 12.0f;  // Placeholder for actual time retrieval
+    if (time_check_started &&
+        millis() - last_time_check < TIME_CHECK_INTERVAL_MS) {
+        return;
+    }
+    time_check_started = true;
+    last_time_check = millis();
+
+    float current_hour;
+    if (!day.checked || !get_current_utc_hour(&current_hour)) {
+        strip->clear();
+        strip->show();
+        return;
+    }
+
     const float day_duration = day.dusk - day.dawn;
 
     const uint16_t sunrise_end  = lroundf(LED_COUNT * (day.sunrise - day.dawn) / day_duration);
