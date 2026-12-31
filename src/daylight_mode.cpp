@@ -13,6 +13,8 @@ constexpr unsigned long DATA_RETRY_INTERVAL_MS = 30 * 1000;
 
 static unsigned long last_time_check = 0;
 static bool time_check_started = false;
+static float current_hour = 0;
+static bool current_hour_valid = false;
 static unsigned long last_fetch_attempt = 0;
 static bool fetch_attempt_started = false;
 
@@ -155,15 +157,14 @@ void daylight_mode_loop(Adafruit_NeoPixel* strip){
         }
     }
 
-    if (time_check_started &&
-        millis() - last_time_check < TIME_CHECK_INTERVAL_MS) {
-        return;
+    if (!time_check_started ||
+        millis() - last_time_check >= TIME_CHECK_INTERVAL_MS) {
+        time_check_started = true;
+        last_time_check = millis();
+        current_hour_valid = get_current_utc_hour(&current_hour);
     }
-    time_check_started = true;
-    last_time_check = millis();
 
-    float current_hour;
-    if (!day.checked || !get_current_utc_hour(&current_hour)) {
+    if (!day.checked || !current_hour_valid) {
         strip->clear();
         strip->show();
         return;
