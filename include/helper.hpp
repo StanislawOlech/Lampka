@@ -15,9 +15,23 @@ enum class LampMode : uint8_t {
     F1       = 2
 };
 
-void setStripColor(Adafruit_NeoPixel* strip, uint32_t color) {
+inline void setStripColor(Adafruit_NeoPixel* strip, uint32_t color) {
     for (uint16_t i = 0; i < LED_COUNT; ++i) {
         strip->setPixelColor(i, color);
     }
     strip->show();
+}
+
+struct RGB {
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+};
+
+constexpr uint32_t rgb_conv(const uint8_t r, const uint8_t g, const uint8_t b) {
+    return (uint32_t{r} << 16) | (uint32_t{g} << 8) | b;
+}
+
+constexpr uint32_t rgb_conv(RGB color) {
+    return (uint32_t{color.r} << 16) | (uint32_t{color.g} << 8) | color.b;
 }

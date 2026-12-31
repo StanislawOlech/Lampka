@@ -85,6 +85,8 @@ void setup() {
     lastRawModeState = false;
     stableModeState  = false;
     lastModeDebounceT = millis();
+
+    daylight_mode_setup(&strip);
 }
 
 void loop() {
@@ -133,16 +135,15 @@ void loop() {
 
     switch (currentMode) {
         case LampMode::DAYLIGHT:
-            setStripColor(&strip, strip.Color(0, 0, 255));
-            daylight_mode_loop();
+            daylight_mode_loop(&strip);
             break;
         case LampMode::SNIFFER:
-            setStripColor(&strip, strip.Color(0, 255, 0));
-            // sniffer_mode_loop();
+            setStripColor(&strip, rgb_conv(0, 255, 0));
+            // sniffer_mode_loop(&strip);
             break;
         case LampMode::F1:
-            setStripColor(&strip, strip.Color(255, 0, 0));
-            // f1_mode_loop();
+            setStripColor(&strip, rgb_conv(255, 0, 0));
+            // f1_mode_loop(&strip);
             break;
     }
 }
