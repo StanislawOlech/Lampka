@@ -3,8 +3,8 @@
 #include <Adafruit_NeoPixel.h>
 
 constexpr uint8_t LED_PIN = 2;
-constexpr uint8_t BUTTON_PWR = 0;
-constexpr uint8_t BUTTON_MODE  = 1;
+constexpr uint8_t BUTTON_PWR  = 1;
+constexpr uint8_t BUTTON_MODE = 0;
 constexpr uint16_t LED_COUNT = 30;
 constexpr unsigned long BLINK_INTERVAL_MS = 500;
 constexpr unsigned long DEBOUNCE_MS = 40;
