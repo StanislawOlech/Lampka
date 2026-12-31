@@ -1,5 +1,9 @@
 #include <Adafruit_NeoPixel.h>
 
+#include "f1_mode.hpp"
+#include "sniffer_mode.hpp"
+#include "daylight_mode.hpp"
+
 constexpr uint8_t LED_PIN = 2;
 constexpr uint8_t BUTTON_A_PIN = 0;
 constexpr uint8_t BUTTON_B_PIN = 1;
