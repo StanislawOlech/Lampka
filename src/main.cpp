@@ -87,6 +87,7 @@ void setup() {
     lastModeDebounceT = millis();
 
     daylight_mode_setup(&strip);
+    sniffer_mode_setup(&strip);
 }
 
 void loop() {
@@ -138,8 +139,7 @@ void loop() {
             daylight_mode_loop(&strip);
             break;
         case LampMode::SNIFFER:
-            setStripColor(&strip, rgb_conv(0, 255, 0));
-            // sniffer_mode_loop(&strip);
+            sniffer_mode_loop(&strip);
             break;
         case LampMode::F1:
             setStripColor(&strip, rgb_conv(255, 0, 0));

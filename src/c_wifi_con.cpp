@@ -11,6 +11,10 @@ void start_wifi() {
     }
 
     WiFi.mode(WIFI_STA);
+
+}
+
+void wifi_login() {
     WiFi.setAutoReconnect(true);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     last_wifi_attempt = millis();

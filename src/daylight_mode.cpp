@@ -126,6 +126,7 @@ static bool fetch_daylight_times(Adafruit_NeoPixel* strip) {
 
 void daylight_mode_setup(Adafruit_NeoPixel* strip) {
     start_wifi();
+    wifi_login();
     if (!day.checked) {
         setStripColor(strip, rgb_conv(0, 0, 255));  // "Loading" indicator
         configTzTime(TZ_INFO, "pool.ntp.org", "time.nist.gov");
