@@ -8,6 +8,7 @@ constexpr uint8_t BUTTON_MODE = 0;
 constexpr uint16_t LED_COUNT = 30;
 constexpr unsigned long BLINK_INTERVAL_MS = 500;
 constexpr unsigned long DEBOUNCE_MS = 40;
+constexpr unsigned long LONG_PRESS_DUR = 1000;
 
 enum class LampMode : uint8_t {
     DAYLIGHT = 0,

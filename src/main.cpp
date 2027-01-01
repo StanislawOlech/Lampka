@@ -17,6 +17,9 @@ bool lastRawModeState = false;
 bool stableModeState  = false;
 unsigned long lastModeDebounceT = 0;
 
+unsigned long modePressStart = 0;
+bool modeLongPressHandled = false;
+
 RTC_DATA_ATTR LampMode currentMode = LampMode::DAYLIGHT;
 
 
@@ -128,9 +131,26 @@ void loop() {
             stableModeState = currentModeState;
 
             if (stableModeState) {
-                currentMode = static_cast<LampMode>((static_cast<uint8_t>(currentMode) + 1) % 3);
+                modePressStart = millis();
+                modeLongPressHandled = false;
+            }
+
+            else {
+                if (!modeLongPressHandled) {
+                    currentMode = static_cast<LampMode>((static_cast<uint8_t>(currentMode) + 1) % 3);
+                }
             }
         }
+    }
+
+    // Long press logic
+    bool longPress = false;
+
+    if (stableModeState && !modeLongPressHandled &&
+        millis() - modePressStart >= LONG_PRESS_DUR) {
+
+        longPress = true;
+        modeLongPressHandled = true;
     }
 
 
@@ -142,8 +162,8 @@ void loop() {
             sniffer_mode_loop(&strip);
             break;
         case LampMode::F1:
-            setStripColor(&strip, rgb_conv(255, 0, 0));
-            // f1_mode_loop(&strip);
+            // setStripColor(&strip, rgb_conv(255, 0, 0));
+            f1_mode_loop(&strip, longPress);
             break;
     }
 }
