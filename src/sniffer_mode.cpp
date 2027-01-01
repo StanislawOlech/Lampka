@@ -72,7 +72,7 @@ void sniffer_mode_loop(Adafruit_NeoPixel* strip){
     strip->clear();
 
     for (uint16_t i = 0; i < lit; i++) {
-        strip->setPixelColor(i, rgb_conv(0, 255, 0));
+        strip->setPixelColor(i, lerp_color(RGB{0, 255, 0}, RGB{255, 0, 0}, i, LED_COUNT));
     }
 
     strip->show();

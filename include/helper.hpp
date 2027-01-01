@@ -35,3 +35,17 @@ constexpr uint32_t rgb_conv(const uint8_t r, const uint8_t g, const uint8_t b) {
 constexpr uint32_t rgb_conv(RGB color) {
     return (uint32_t{color.r} << 16) | (uint32_t{color.g} << 8) | color.b;
 }
+
+static uint8_t lerp_channel(uint8_t a, uint8_t b, uint16_t i, uint16_t steps) {
+    const int32_t delta = static_cast<int32_t>(b) - a;
+    const int32_t half  = delta >= 0 ? steps / 2 : -(steps / 2);
+    return static_cast<uint8_t>(a + (delta * i + half) / steps);
+}
+
+static uint32_t lerp_color(RGB from, RGB to, uint16_t i, uint16_t steps) {
+    if (steps == 0) return rgb_conv(from);
+    const uint8_t r = lerp_channel(from.r, to.r, i, steps);
+    const uint8_t g = lerp_channel(from.g, to.g, i, steps);
+    const uint8_t b = lerp_channel(from.b, to.b, i, steps);
+    return rgb_conv(r, g, b);
+}
