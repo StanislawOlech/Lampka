@@ -3,9 +3,6 @@
 #include "helper.hpp"
 #include "c_wifi_con.hpp"
 
-constexpr uint32_t F1_READ_PER_SEC = 2;
-constexpr uint32_t F1_HISTORY_SIZE = 30;
-
 
 
 

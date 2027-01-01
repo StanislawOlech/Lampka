@@ -91,6 +91,7 @@ void setup() {
 
     daylight_mode_setup(&strip);
     sniffer_mode_setup(&strip);
+    f1_mode_setup(&strip);
 }
 
 void loop() {
@@ -162,7 +163,6 @@ void loop() {
             sniffer_mode_loop(&strip);
             break;
         case LampMode::F1:
-            // setStripColor(&strip, rgb_conv(255, 0, 0));
             f1_mode_loop(&strip, longPress);
             break;
     }
